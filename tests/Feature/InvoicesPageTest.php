@@ -15,7 +15,6 @@ use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\Service;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
@@ -103,9 +102,9 @@ it('never shows or touches another trainer\'s invoices', function (string $metho
 
     Livewire::test(Index::class)->set('status', 'all')
         ->assertViewHas('invoices', fn ($page) => $page->pluck('id')->doesntContain($theirs->id))
-        ->call($method, $theirs->id);
-})->with(['remindInvoice', 'openMarkPaid', 'voidInvoice', 'deleteInvoice'])
-    ->throws(ModelNotFoundException::class);
+        ->call($method, $theirs->id)
+        ->assertNotFound();
+})->with(['remindInvoice', 'openMarkPaid', 'voidInvoice', 'deleteInvoice']);
 
 it('reminds a client and records when it was last chased', function () {
     $invoice = invoiceFor($this->ava);
