@@ -13,8 +13,10 @@ use App\Models\User;
 use App\Support\Ics;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\EndpointResolver;
 use Livewire\Volt\Volt;
 
 it('re-checks suspension, admin and verification on every Livewire action', function () {
@@ -159,4 +161,19 @@ it('refuses to seed demo accounts in production', function () {
         ->expectsOutputToContain('Refusing to seed demo accounts in production.');
 
     expect(User::count())->toBe(0);
+});
+
+it('answers a file-upload probe on a form that takes no files with 400, not 500', function () {
+    $snapshot = Volt::test('auth.forgot-password')->snapshot;
+    Exceptions::fake();
+
+    $this->withSession(['_token' => 'probe-token'])->postJson(EndpointResolver::updatePath(), [
+        'components' => [[
+            'snapshot' => json_encode($snapshot),
+            'updates' => [],
+            'calls' => [['path' => '', 'method' => '_startUpload', 'params' => ['photo', [], false]]],
+        ]],
+    ], ['X-Livewire' => 'true', 'X-CSRF-TOKEN' => 'probe-token'])->assertBadRequest();
+
+    Exceptions::assertNothingReported();
 });
