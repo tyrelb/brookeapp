@@ -15,7 +15,6 @@ use App\Models\Service;
 use App\Models\SessionAttendee;
 use App\Models\TrainingSession;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
@@ -305,6 +304,5 @@ it('will not open another trainer\'s session', function () {
     $other = User::factory()->create();
     $theirs = TrainingSession::factory()->create(['user_id' => $other->id, 'starts_at' => '2026-09-16 09:00:00']);
 
-    expect(fn () => Livewire::test(SessionSheet::class)->call('open', $theirs->id))
-        ->toThrow(ModelNotFoundException::class);
+    Livewire::test(SessionSheet::class)->call('open', $theirs->id)->assertNotFound();
 });

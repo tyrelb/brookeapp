@@ -10,7 +10,6 @@ use App\Models\Plan;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\PaymentRequestSuggester;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
@@ -196,5 +195,5 @@ it('will not let one trainer touch another trainer\'s request', function () {
     $plan = packagePlan($this->trainer, $this->service);
     $mine = Client::factory()->create(['user_id' => $this->trainer->id, 'plan_id' => $plan->id, 'email' => 'e@example.com']);
 
-    Livewire::test(Show::class, ['client' => $mine])->call('remindInvoice', $theirInvoice->id);
-})->throws(ModelNotFoundException::class);
+    Livewire::test(Show::class, ['client' => $mine])->call('remindInvoice', $theirInvoice->id)->assertNotFound();
+});

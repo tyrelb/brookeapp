@@ -14,7 +14,6 @@ use App\Models\TrainingSession;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Models\WalletTransactionRevision;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -159,5 +158,5 @@ it('will not touch a transaction belonging to another client', function () {
     $tx = app(RecordPayment::class)->handle($this->client, 300, PaymentMethod::Cash, '2026-06-18');
     $other = Client::factory()->create(['user_id' => $this->trainer->id]);
 
-    Livewire::test(Show::class, ['client' => $other])->call('editTransaction', $tx->id);
-})->throws(ModelNotFoundException::class);
+    Livewire::test(Show::class, ['client' => $other])->call('editTransaction', $tx->id)->assertNotFound();
+});
