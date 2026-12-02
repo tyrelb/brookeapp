@@ -7,6 +7,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,4 +31,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // No component takes file uploads, so a call to Livewire's _startUpload is a
+        // scanner probing for one. Livewire refuses it before any file is touched;
+        // answer 400 rather than a 500 that gets reported as an app error.
+        $exceptions->map(
+            MissingFileUploadsTraitException::class,
+            fn () => new BadRequestHttpException,
+        );
+        $exceptions->dontReport(MissingFileUploadsTraitException::class);
     })->create();
