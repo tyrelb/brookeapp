@@ -123,12 +123,8 @@ class Form extends Component
         $data = $this->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
-            'email' => [
-                'nullable', 'email', 'max:255',
-                Rule::unique('clients', 'email')
-                    ->where('user_id', auth()->id())
-                    ->ignore($this->client?->id),
-            ],
+            // Not unique: clients don't log in, and family members often share an inbox.
+            'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'plan_id' => ['nullable', Rule::exists('plans', 'id')->where('user_id', auth()->id())],
             'gym_id' => ['nullable', Rule::exists('gyms', 'id')->where('user_id', auth()->id())],
