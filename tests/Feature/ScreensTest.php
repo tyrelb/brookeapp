@@ -92,12 +92,15 @@ it('creates and edits a client', function () {
 
     expect($client->fresh()->first_name)->toBe('Samantha');
 
-    // Duplicate email for the same trainer is rejected.
+    // Family members can share an email address.
     Livewire::test(Clients\Form::class)
-        ->set('first_name', 'Dup')
+        ->set('first_name', 'Alex')
+        ->set('last_name', 'Lee')
         ->set('email', 'sam@example.com')
         ->call('save')
-        ->assertHasErrors(['email']);
+        ->assertHasNoErrors();
+
+    expect(Client::where('email', 'sam@example.com')->count())->toBe(2);
 });
 
 it('records a payment, an adjustment and a monthly fee from the client page', function () {
