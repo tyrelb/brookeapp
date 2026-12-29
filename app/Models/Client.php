@@ -34,6 +34,11 @@ class Client extends Model
         'started_at',
     ];
 
+    /** Mirrors the column default, so a client is active from the moment it is created. */
+    protected $attributes = [
+        'status' => ClientStatus::Active->value,
+    ];
+
     protected function casts(): array
     {
         return [

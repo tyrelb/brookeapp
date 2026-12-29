@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PaymentMethod;
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToTrainer;
+use Carbon\CarbonImmutable;
 use Database\Factories\WalletTransactionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -121,8 +122,19 @@ class WalletTransaction extends Model
         return $query->whereIn('type', array_map(fn (TransactionType $t) => $t->value, $types));
     }
 
+    /** Rows dated from $from to $to, both days included. */
     public function scopeInPeriod(Builder $query, $from, $to): Builder
     {
-        return $query->whereBetween('transacted_on', [$from, $to]);
+        return $query->where('transacted_on', '>=', CarbonImmutable::parse($from)->toDateString())
+            ->datedUpTo($to);
+    }
+
+    /**
+     * Rows dated on or before $date. Compares against the following day because SQLite
+     * stores the date with a time, so "<= 2026-01-31" would leave out the 31st itself.
+     */
+    public function scopeDatedUpTo(Builder $query, $date): Builder
+    {
+        return $query->where('transacted_on', '<', CarbonImmutable::parse($date)->addDay()->toDateString());
     }
 }

@@ -170,3 +170,19 @@ it('clears payment details when the month changes and ignores unknown methods', 
     $page->call('showPayments', 'cash')->set('month', '2026-10')->assertSet('detailMethod', null)
         ->assertDontSeeHtml("showPayments('etransfer')");
 });
+
+it('counts money dated on the first and last day of the month', function () {
+    $record = app(RecordPayment::class);
+    $record->handle($this->bob, 40, PaymentMethod::Cheque, '2026-01-31');
+    $record->handle($this->bob, 5, PaymentMethod::Cheque, '2026-02-01');
+
+    $reports = app(ReportBuilder::class);
+    $january = $reports->monthly($this->trainer, 2026, 1);
+    $february = $reports->monthly($this->trainer, 2026, 2);
+
+    expect($january['payments']['by_method']['cheque'])->toBe(40.00)
+        ->and($january['balances']['prepaid'])->toBe(40.00)
+        ->and($reports->monthlyPayments($this->trainer, 2026, 1, PaymentMethod::Cheque))->toHaveCount(1)
+        ->and($february['payments']['by_method']['cheque'])->toBe(5.00)
+        ->and($february['balances']['prepaid'])->toBe(45.00);
+});

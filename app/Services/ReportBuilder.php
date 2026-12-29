@@ -137,7 +137,7 @@ class ReportBuilder
         ksort($byService);
 
         $balances = Client::query()->forTrainer($trainer)
-            ->withSum(['transactions as balance' => fn ($q) => $q->whereNull('voided_at')->where('transacted_on', '<=', $toDate)], 'amount')
+            ->withSum(['transactions as balance' => fn ($q) => $q->active()->datedUpTo($toDate)], 'amount')
             ->get()
             ->map(fn (Client $c) => round((float) $c->balance, 2));
 
