@@ -9,7 +9,7 @@ Reports turn the ledger into numbers you can act on: what you earned, what you r
 
 - **The four cards**: sessions completed (with attendances), revenue before GST split into sessions and monthly fees, GST charged, and payments received net of refunds. Attendances count people, so a family of three that trained together counts as three.
 - **Sessions by service** groups completed sessions by service and tier. Revenue here counts pay-as-you-go charges only; members' sessions are included in their fee.
-- **Money received** is the cash basis: payments dated in this month, by method, with the GST portion of that money worked out at 5/105.
+- **Money received** is the cash basis: payments dated in this month, by method, with the GST portion of that money worked out at 5/105. Click a method, such as **e-Transfer**, to see each payment behind the total: who paid, when, how much, and any reference.
 - **Gym cover fees** count as revenue and as GST you charged, on the day you trained the gym's clients. They never show under *Money received*: the gym settles by crediting the amount against its own invoice rather than paying you cash, so the accrual and cash figures differ by that amount until you reconcile the gym's statement.
 - **GST summary** shows both bases side by side. *Accrual* is the GST on what you charged. *Cash* is the GST embedded in what you actually received. Prepaid wallet deposits make the two differ, because money arrives before the sessions it pays for. Ask your accountant which basis to remit on; both are tracked.
 - **Balances at month end**: the prepaid credit you are holding for clients (a liability) and what clients owe you.

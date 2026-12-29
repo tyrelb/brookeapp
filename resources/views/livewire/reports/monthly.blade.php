@@ -53,7 +53,13 @@
                 <tbody>
                     @foreach ($report['payments']['by_method'] as $method => $amount)
                         <tr class="border-t border-zinc-100 first:border-t-0 dark:border-zinc-800">
-                            <td class="py-1.5">{{ \App\Enums\PaymentMethod::from($method)->label() }}</td>
+                            <td class="py-1.5">
+                                @if ($amount > 0)
+                                    <button type="button" wire:click="showPayments('{{ $method }}')" aria-haspopup="dialog" class="cursor-pointer underline decoration-dotted underline-offset-4 hover:decoration-solid">{{ \App\Enums\PaymentMethod::from($method)->label() }}</button>
+                                @else
+                                    {{ \App\Enums\PaymentMethod::from($method)->label() }}
+                                @endif
+                            </td>
                             <td class="py-1.5 text-right tabular-nums">{{ money($amount) }}</td>
                         </tr>
                     @endforeach
@@ -115,4 +121,47 @@
             </table>
         </section>
     </div>
+
+    <flux:modal name="payment-details" class="w-full md:w-[34rem]">
+        @if ($selectedMethod)
+            <div class="space-y-5">
+                <div class="pr-8">
+                    <flux:heading size="lg">{{ $selectedMethod->label() }}: {{ $report['label'] }}</flux:heading>
+                    <flux:subheading>{{ $detailPayments->count() }} {{ Str::plural('payment', $detailPayments->count()) }}</flux:subheading>
+                </div>
+                <ul class="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+                    @foreach ($detailPayments as $payment)
+                        <li class="flex items-start justify-between gap-4 py-3" wire:key="payment-{{ $payment->id }}">
+                            <div class="min-w-0 break-words">
+                                <flux:link :href="route('clients.show', $payment->client)" wire:navigate>{{ $payment->client->full_name }}</flux:link>
+                                <div class="text-xs text-zinc-500">{{ $payment->transacted_on->format('M j, Y') }}</div>
+                                @if ($payment->description)
+                                    <div class="mt-1 text-zinc-600 dark:text-zinc-300">{{ $payment->description }}</div>
+                                @endif
+                                @if ($payment->reference)
+                                    <div class="text-xs text-zinc-500">Reference: {{ $payment->reference }}</div>
+                                @endif
+                                @if ($payment->invoice)
+                                    <div class="text-xs text-zinc-500">Payment request: {{ $payment->invoice->number }}</div>
+                                @endif
+                            </div>
+                            <div class="shrink-0 text-right tabular-nums">
+                                <div class="font-medium">{{ money($payment->amount) }}</div>
+                                @if ((float) $payment->gst_amount > 0)
+                                    <div class="text-xs text-zinc-500">GST {{ money($payment->gst_amount) }}</div>
+                                @endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="flex justify-between border-t border-zinc-200 pt-3 text-sm font-medium dark:border-zinc-700">
+                    <span>Total</span>
+                    <span class="tabular-nums">{{ money($detailPayments->sum('amount')) }}</span>
+                </div>
+                <div class="flex justify-end">
+                    <flux:modal.close><flux:button variant="ghost">Close</flux:button></flux:modal.close>
+                </div>
+            </div>
+        @endif
+    </flux:modal>
 </div>

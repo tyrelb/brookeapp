@@ -7,7 +7,9 @@ use App\Actions\RecordPayment;
 use App\Enums\PaymentMethod;
 use App\Enums\TransactionType;
 use App\Livewire\Reports\Annual;
+use App\Livewire\Reports\Monthly;
 use App\Models\Client;
+use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\PlanRate;
 use App\Models\Service;
@@ -113,4 +115,58 @@ it('renders the report pages and exports csv', function () {
         ->call('exportCsv');
 
     $response->assertFileDownloaded('brookeapp-annual-report-2026.csv');
+});
+
+it('lists only the payments behind a method total', function () {
+    $record = app(RecordPayment::class);
+    $late = $record->handle($this->bob, 50, PaymentMethod::ETransfer, '2026-09-29');
+    $record->handle($this->bob, 70, PaymentMethod::ETransfer, '2026-08-31');
+    $record->handle($this->bob, 80, PaymentMethod::ETransfer, '2026-10-01');
+    $record->handle($this->bob, 90, PaymentMethod::ETransfer, '2026-09-12')->update(['voided_at' => now()]);
+
+    $other = User::factory()->create();
+    $otherPlan = Plan::factory()->wallet()->create(['user_id' => $other->id]);
+    $otherClient = Client::factory()->create(['user_id' => $other->id, 'plan_id' => $otherPlan->id]);
+    $record->handle($otherClient, 999, PaymentMethod::ETransfer, '2026-09-15');
+
+    $reports = app(ReportBuilder::class);
+    $payments = $reports->monthlyPayments($this->trainer, 2026, 9, PaymentMethod::ETransfer);
+
+    expect($payments)->toHaveCount(2)
+        ->and($payments->first()->client_id)->toBe($this->ann->id)
+        ->and($payments->last()->id)->toBe($late->id)
+        ->and((float) $payments->sum('amount'))->toBe(350.00)
+        ->and($reports->monthly($this->trainer, 2026, 9)['payments']['by_method']['etransfer'])->toBe(350.00);
+});
+
+it('opens payment details from the monthly report', function () {
+    $this->actingAs($this->trainer);
+    $invoice = Invoice::factory()->create(['user_id' => $this->trainer->id, 'client_id' => $this->bob->id]);
+    app(RecordPayment::class)->handle($this->bob, 50, PaymentMethod::ETransfer, '2026-09-08', 'REF-778', 'Top-up', $invoice);
+
+    Livewire\Livewire::test(Monthly::class, ['month' => '2026-09'])
+        ->assertDontSee('REF-778')
+        ->call('showPayments', 'etransfer')
+        ->assertSee('e-Transfer: September 2026')
+        ->assertSee('2 payments')
+        ->assertSee($this->ann->full_name)
+        ->assertSee('Sep 8, 2026')
+        ->assertSee('REF-778')
+        ->assertSee('Payment request: '.$invoice->number)
+        ->assertSee('$350.00')
+        ->assertDontSee($this->cat->full_name);
+});
+
+it('clears payment details when the month changes and ignores unknown methods', function () {
+    $this->actingAs($this->trainer);
+
+    $page = Livewire\Livewire::test(Monthly::class, ['month' => '2026-09'])
+        ->call('showPayments', 'bitcoin')
+        ->assertSet('detailMethod', null);
+
+    $page->call('showPayments', 'etransfer')->assertSet('detailMethod', 'etransfer')
+        ->call('next')->assertSet('detailMethod', null);
+    $page->call('showPayments', 'cash')->call('previous')->assertSet('detailMethod', null);
+    $page->call('showPayments', 'cash')->set('month', '2026-10')->assertSet('detailMethod', null)
+        ->assertDontSeeHtml("showPayments('etransfer')");
 });
