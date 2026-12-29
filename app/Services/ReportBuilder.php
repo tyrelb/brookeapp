@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\WalletTransaction;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Produces the numbers behind the monthly and annual reports.
@@ -36,6 +37,25 @@ class ReportBuilder
         return $this->period($trainer, $from, $from->endOfMonth()) + [
             'label' => $from->format('F Y'),
         ];
+    }
+
+    /**
+     * The payments behind one method's line in the monthly report, oldest first.
+     *
+     * @return Collection<int, WalletTransaction>
+     */
+    public function monthlyPayments(User $trainer, int $year, int $month, PaymentMethod $method): Collection
+    {
+        $from = CarbonImmutable::create($year, $month, 1)->startOfMonth();
+
+        return WalletTransaction::query()->forTrainer($trainer)->active()
+            ->ofType(TransactionType::Payment)
+            ->inPeriod($from->toDateString(), $from->endOfMonth()->toDateString())
+            ->where('payment_method', $method->value)
+            ->with(['client', 'invoice'])
+            ->orderBy('transacted_on')
+            ->orderBy('id')
+            ->get();
     }
 
     /**
